@@ -97,6 +97,8 @@ def run() -> None:
     # must never abort the apartment run, so the whole step is guarded.
     print("Checking Instagram brokers...")
     try:
+        if instagram.PAUSED:
+            raise RuntimeError("paused (instagram.PAUSED)")
         ig_posts = instagram.new_posts()
         print(f"  {len(ig_posts)} new Instagram post(s) to notify")
         sent = send_instagram_posts(ig_posts)

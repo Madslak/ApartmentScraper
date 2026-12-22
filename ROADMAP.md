@@ -82,7 +82,7 @@ text-match for Copenhagen apartments, and dedup by post ID / timestamp.
 
 1. ✅ Authenticate with a Facebook-Login (`EAA`) token (long-lived deferred to production)
 2. ✅ Pull recent media for known Copenhagen brokers via Business Discovery  
- (`nybolig`, `home.dk`, `ivaneltoftnielsen` confirmed)
+ (`nybolig`, `home.dk` confirmed)
 3. ✅ Filter posts by caption keywords / neighborhood (reuses `base.py` neighborhood terms)
 4. ⏳ Detect *new* posts since last run (track seen post IDs) — next step
 
