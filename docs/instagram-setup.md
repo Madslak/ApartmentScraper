@@ -31,29 +31,53 @@ endpoint), so new posts are detected by tracking already-seen media IDs.
 support `business_discovery` ("nonexisting field" error). Wrong token type is the
 single most likely cause of failure.
 
-Generate via **Graph API Explorer** (developers.facebook.com/tools/explorer):
-1. Select the app → **Get User Access Token**
-2. Permissions: `instagram_basic`, `instagram_manage_insights`,
-   `pages_read_engagement`, `pages_show_list`
-3. On the consent popup, **select the "Apartment Watch" Page and the
-   apartmentwatcher IG account** (easy to skip — without it the token sees nothing)
-4. Confirm the token starts with `EAA`
+### Production: non-expiring System User token (recommended)
 
-Short-lived tokens last ~1–2h (fine for the POC). Production needs a long-lived
-token + App Review — see below.
+Business Settings → **System Users** → `apartment-scraper` → **Generér token**:
+1. **Vælg app** → `ApartmentScraper`
+2. **Angiv udløb** → **Aldrig** (never expires — no refresh, no `fb_exchange_token`)
+3. **Tilknyt tilladelser** — select **all** of:
+   `instagram_basic`, `instagram_manage_insights`, `pages_read_engagement`,
+   `ads_read`, `pages_show_list`
+4. **Generér token** → paste into `.env` as `INSTAGRAM_TOKEN=` (starts with `EAA`)
+
+> ⚠️ **`ads_read` is required.** The system user's Page role is granted via
+> Business Manager, and Meta's `business_discovery` reference requires `ads_read`
+> **or** `ads_management` in that case. Omitting it — or `instagram_manage_insights`
+> — fails with `(#10) Application does not have permission for this action`, even
+> though the token is otherwise valid and non-expiring.
+
+Assets required on the system user: the **Apartment Watch Page** (Full access).
+The IG account is reached *through* the Page — no separate IG assignment needed.
+
+Verify a token:
+```bash
+curl -s "https://graph.facebook.com/v21.0/debug_token?input_token=$T&access_token=$T" # expires_at:0, scopes list
+curl -s "https://graph.facebook.com/v21.0/17841424332024827?fields=business_discovery.username(nybolig){followers_count}&access_token=$T"
+```
+
+### Quick POC alternative: Graph API Explorer (short-lived)
+
+Select the app → **Get User Access Token** with the same permissions, and select
+the Apartment Watch Page + apartmentwatcher IG account on the consent popup.
+Tokens last ~1–2h — fine for one-off testing, not production.
 
 ## Gotchas (learned the hard way)
 
 - **`/me/accounts` returns empty** `{"data":[]}` because "Apartment Watch" is a
   New Pages Experience page. Harmless — query the page directly
   (`/<page_id>?fields=instagram_business_account`) or use the hardcoded IG User ID.
-- **Dev-mode tester invite:** while the app is in Development mode, any IG account
-  it touches needs an **Instagram Tester** invite (App roles → Roles), accepted
-  inside Instagram at `instagram.com/accounts/manage_access/` → *Tester invites*.
+- **`(#10) Application does not have permission`** on `business_discovery` = a
+  required scope is missing (usually `ads_read` or `instagram_manage_insights`),
+  **not** App Review. Regenerate the token with all five scopes above.
+- **Tester invites are NOT needed for broker targets.** `business_discovery`
+  reads *public* Business/Creator data, so brokers (nybolig etc.) work in
+  Development mode without any invite. A tester invite is only relevant for an IG
+  account you act *as*, not the accounts you look *at*.
 - **error_subcode 2207013** = broker username not found (not a permission error).
   Treated as empty in code.
 - Targets must be Business/Creator accounts. Verified working: `nybolig`,
-  `home.dk`, `ivaneltoftnielsen`. Not found: `danbolig`, `edc`, `estate.dk`.
+  `home.dk`. Not found: `danbolig`, `edc`, `estate.dk`.
 
 ## Run the POC
 
@@ -64,9 +88,12 @@ uv run python -m src.scrapers.instagram
 Prints Copenhagen-relevant broker posts (caption + permalink), filtered by
 neighborhood/city keywords from `scrapers/base.py`.
 
-## Still TODO for production
+## Production status
 
-- **App Review (Advanced Access)** for the permissions, so we can query brokers
-  unattended beyond dev-mode tester accounts.
-- **Long-lived token** via the `fb_exchange_token` exchange (60-day), refreshed.
-- Curate the broker list; wire results into the notifier/pipeline.
+- ✅ **Non-expiring token** — System User token with expiry *Aldrig* (see above).
+  No refresh needed; no `fb_exchange_token` exchange.
+- ✅ **No App Review needed** — `business_discovery` reads *public* Business/
+  Creator data; with the correct scopes on a System User token it works in
+  Development mode, and brokers do not need Instagram Tester invites.
+- ✅ Wired into the notifier/pipeline (`src/notifier.py`, `src/pipeline.py`).
+- Remaining: curate/expand the broker list as needed.

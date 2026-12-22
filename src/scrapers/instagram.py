@@ -26,7 +26,10 @@ IG_USER_ID = os.environ.get("INSTAGRAM_IG_USER_ID", "17841424332024827")
 
 # Copenhagen apartment brokers whose IG accounts resolve via Business Discovery.
 # Verified 2026-06-08; danbolig/edc/estate.dk do NOT resolve (not business accts).
-BROKERS = ["nybolig", "home.dk", "ivaneltoftnielsen"]
+BROKERS = ["nybolig", "home.dk"]
+
+# Paused 2026-12-22: pipeline skips the Instagram step entirely. Flip to False to resume.
+PAUSED = True
 
 # Graph error subcode meaning "username not found" (typo / not a business account).
 _USERNAME_NOT_FOUND = 2207013
@@ -64,7 +67,7 @@ def is_copenhagen(caption: str | None) -> bool:
     """True if a caption mentions a Copenhagen-area neighborhood or the city.
 
     Brokers like nybolig/home.dk post nationwide, so this trims the noise down to
-    the capital area. ivaneltoftnielsen is Copenhagen-focused (most posts pass).
+    the capital area.
     """
     if not caption:
         return False

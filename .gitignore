@@ -1,4 +1,5 @@
 .env
+.env.bak*
 apartments.db
 scraper.log
 scraper.error.log
